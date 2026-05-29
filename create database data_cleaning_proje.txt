@@ -1,0 +1,124 @@
+create database data_cleaning_project;
+use data_cleaning_project;
+
+CREATE TABLE customers_raw (
+    customer_id INT NULL,
+    customer_name VARCHAR(100) NULL,
+    email VARCHAR(100) NULL,
+    phone VARCHAR(20) NULL,
+    city VARCHAR(50) NULL,
+    username varchar(50) null,
+    comments varchar(50) null
+);
+select count(*) from customers_raw;
+
+select * from customers_raw
+where customer_id=null;
+
+select customer_name,email
+from customers_raw
+where customer_name is null or email is null;
+
+select customer_name,email,count(*)
+from customers_raw
+group by customer_name,email
+having count(*)>1;
+
+select customer_name
+from customers_raw
+where customer_name<>trim(customer_name);
+
+create table customers_clean as
+select * from customers_raw;
+
+set sql_safe_updates=0;
+
+#Cleaning starts hear...................................................................................
+
+update customers_clean 
+set customer_name=upper(customer_name)
+   ,city=upper(city);
+
+set sql_safe_updates=0;
+   
+update customers_clean
+set city = concat(upper(left(city,1)),
+lower(substring(city,2)));
+
+update customers_clean
+set customer_name=trim(customer_name),
+city=trim(city);
+
+select phone, count(*)
+from customers_clean
+group by phone
+having count(*)>1;
+update customers_clean
+set email=trim(email);
+
+select phone,count(*)
+from customers_clean
+group by phone
+having count(phone)>1;
+
+select email
+from customers_clean
+where email not like '%@%.%';
+
+update  customers_clean
+set city='unknown'
+where city is null;
+
+delete  from customers_clean
+where customer_id is null;
+ 
+ update  customers_clean c
+ join customers_raw r
+ on c.customer_id=r.customer_id
+ set c.username=r.username;
+
+alter table customers_clean
+drop column username;
+alter table customers_clean 
+add column username varchar(30) after city;
+ 
+
+ update customers_clean 
+ set username=REGEXP_REPLACE(username,'[^a-zA-Z0-9_]',' ');
+ 
+ alter table customers_clean
+ drop column comments;
+ 
+ alter  table customers_clean
+ add column comments varchar(50);
+ 
+ alter table customers_clean
+ drop column comments;
+ 
+ delete from customers_clean
+ where customer_id is null and customer_name is null and email is null and city is null and username is null ;
+ 
+ update customers_clean c
+ join cb r
+ on c.customer_id=r.customer_id
+ set c.comments=r.comments;
+ 
+ desc customers_clean;
+ 
+ update customers_clean
+ set comments=concat(upper(left(comments,1))
+ ,lower(substring(comments,2)));
+ 
+ update customers_clean
+ set email=lower(email);
+ 
+ update customers_clean
+ set phone=REGEXP_REPLACE(phone,'[^0-9]','');
+ 
+select * from customers_raw;
+select * from customers_clean;
+
+
+
+
+
